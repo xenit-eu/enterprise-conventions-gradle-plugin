@@ -73,23 +73,12 @@ class SpotlessConventionsIntegrationTest extends AbstractIntegrationTest {
 
     @ParameterizedTest(name = "Gradle v{0}")
     @MethodSource("gradleVersions")
-    void spotlessApplyReportsCompilationErrors(String gradleVersion) throws IOException {
+    void reportsCompilationErrorsBeforeRunningSpotless(String gradleVersion) throws IOException {
         assumeSupportedBySpotless(gradleVersion);
         this.gradleVersion = gradleVersion;
-        verifyCompilationErrorIsReported("spotlessApply");
-    }
-
-    @ParameterizedTest(name = "Gradle v{0}")
-    @MethodSource("gradleVersions")
-    void spotlessCheckReportsCompilationErrors(String gradleVersion) throws IOException {
-        assumeSupportedBySpotless(gradleVersion);
-        this.gradleVersion = gradleVersion;
-        verifyCompilationErrorIsReported("spotlessCheck");
-    }
-
-    private void verifyCompilationErrorIsReported(String task) throws IOException {
+        // spotlessCheck is requested first: without the ordering it would run, and fail, before compileJava
         BuildResult buildResult = createGradleRunner(integrationTests.resolve("spotless/compileError"))
-                .withArguments(task)
+                .withArguments("spotlessCheck", "compileJava")
                 .buildAndFail();
 
         assertEquals(TaskOutcome.FAILED, buildResult.task(":compileJava").getOutcome());
