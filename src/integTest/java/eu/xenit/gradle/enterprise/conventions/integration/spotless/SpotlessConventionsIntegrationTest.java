@@ -1,11 +1,14 @@
 package eu.xenit.gradle.enterprise.conventions.integration.spotless;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import eu.xenit.gradle.enterprise.conventions.integration.AbstractIntegrationTest;
 import java.io.IOException;
 import org.gradle.testkit.runner.BuildResult;
+import org.gradle.testkit.runner.TaskOutcome;
 import org.gradle.util.GradleVersion;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -66,6 +69,32 @@ class SpotlessConventionsIntegrationTest extends AbstractIntegrationTest {
         createGradleRunner(integrationTests.resolve("spotless/noJavaPlugin"))
                 .withArguments("verifyNoJavaFormat")
                 .build();
+    }
+
+    @ParameterizedTest(name = "Gradle v{0}")
+    @MethodSource("gradleVersions")
+    void spotlessApplyReportsCompilationErrors(String gradleVersion) throws IOException {
+        assumeSupportedBySpotless(gradleVersion);
+        this.gradleVersion = gradleVersion;
+        verifyCompilationErrorIsReported("spotlessApply");
+    }
+
+    @ParameterizedTest(name = "Gradle v{0}")
+    @MethodSource("gradleVersions")
+    void spotlessCheckReportsCompilationErrors(String gradleVersion) throws IOException {
+        assumeSupportedBySpotless(gradleVersion);
+        this.gradleVersion = gradleVersion;
+        verifyCompilationErrorIsReported("spotlessCheck");
+    }
+
+    private void verifyCompilationErrorIsReported(String task) throws IOException {
+        BuildResult buildResult = createGradleRunner(integrationTests.resolve("spotless/compileError"))
+                .withArguments(task)
+                .buildAndFail();
+
+        assertEquals(TaskOutcome.FAILED, buildResult.task(":compileJava").getOutcome());
+        assertNull(buildResult.task(":spotlessJava"), "spotlessJava must not run when compilation fails");
+        assertTrue(buildResult.getOutput().contains("Broken.java"));
     }
 
     private BuildResult verifySteps(String project, String expectedSteps) throws IOException {
