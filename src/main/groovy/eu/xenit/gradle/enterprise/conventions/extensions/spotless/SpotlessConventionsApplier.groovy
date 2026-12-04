@@ -23,19 +23,17 @@ class SpotlessConventionsApplier implements Action<Project> {
                 project.extensions.getByName("spotless").java({ javaExtension ->
                     JAVA_DEFAULT_STEPS.each { addDefaultStep(project, javaExtension, it) }
                 } as Action)
-                compileBeforeSpotlessJava(project)
+                runSpotlessJavaAfterCompilation(project)
             }
         }
     }
 
     // Spotless parses the sources to format them. On sources that do not compile it fails with an error that does
-    // not name the offending file, so the sources are compiled first and the compiler reports the error instead.
-    // This makes spotlessApply and spotlessCheck compile the project too.
-    private static void compileBeforeSpotlessJava(Project project) {
-        project.tasks.configureEach { task ->
-            if (task.name == SPOTLESS_JAVA_TASK) {
-                task.dependsOn(project.tasks.withType(JavaCompile))
-            }
+    // not name the offending file, so the compiler gets to report the error first. This only orders the tasks: it
+    // does not make spotlessApply or spotlessCheck compile the project.
+    private static void runSpotlessJavaAfterCompilation(Project project) {
+        project.tasks.named(SPOTLESS_JAVA_TASK) { task ->
+            task.mustRunAfter(project.tasks.withType(JavaCompile))
         }
     }
 

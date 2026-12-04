@@ -296,9 +296,10 @@ plugins {
 
 `removeUnusedImports()` requires having `mavenCentral()` as a repository.
 
-The `spotlessJava` task depends on the project's Java compile tasks, so `spotlessApply` and `spotlessCheck` compile
-the sources first. Spotless fails on sources that do not compile without naming the file; this way the compiler
-reports the error, with the file and line, instead.
+The `spotlessJava` task is ordered to run after the project's Java compile tasks when both are part of a build
+(e.g. `./gradlew build`). Spotless fails on sources that do not compile without naming the file, so the
+compiler gets to report the error first. Running `spotlessApply` or `spotlessCheck` on its own does not trigger
+compilation.
 
 #### Defining your own rules
 
